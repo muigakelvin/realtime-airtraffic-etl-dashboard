@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyWatch Pro - Real-Time Aircraft Monitoring</title>
+    
+    <!-- Core Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.3.2/pixi.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-navy: #1a2332;
+            --secondary-copper: #c77b3a;
+            --accent-blue: #00d4ff;
+            --background-charcoal: #2d3748;
+            --text-light: #e2e8f0;
+            --success-green: #10b981;
+            --warning-amber: #f59e0b;
+            --error-red: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--primary-navy) 0%, var(--background-charcoal) 100%);
+            color: var(--text-light);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        
+        .glass-nav {
+            backdrop-filter: blur(10px);
+            background: rgba(26, 35, 50, 0.8);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+        }
+        
+        .aircraft-marker {
+            transition: all 0.3s ease;
+            filter: drop-shadow(0 2px 4px rgba(0, 212, 255, 0.3));
+        }
+        
+        .aircraft-marker:hover {
+            transform: scale(1.2);
+            filter: drop-shadow(0 4px 8px rgba(0, 212, 255, 0.6));
+        }
+        
+        .data-card {
+            background: rgba(45, 55, 72, 0.9);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        
+        .data-card:hover {
+            border-color: rgba(0, 212, 255, 0.4);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.1);
+        }
+        
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-online {
+            background: var(--success-green);
+        }
+        
+        .status-warning {
+            background: var(--warning-amber);
+        }
+        
+        .status-error {
+            background: var(--error-red);
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .flight-row {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .flight-row:hover {
+            background: rgba(0, 212, 255, 0.1);
+            transform: translateX(4px);
+        }
+        
+        .filter-input {
+            background: rgba(45, 55, 72, 0.8);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            color: var(--text-light);
+            transition: all 0.3s ease;
+        }
+        
+        .filter-input:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1);
+            outline: none;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-blue), #0099cc);
+            border: none;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3);
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, rgba(45, 55, 72, 0.9), rgba(26, 35, 50, 0.9));
+            border: 1px solid rgba(199, 123, 58, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+        
+        .metric-card:hover::before {
+            left: 100%;
+        }
+        
+        #map {
+            background: #1a2332;
+        }
+        
+        .leaflet-container {
+            background: #1a2332;
+        }
+        
+        .alert-notification {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 1000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+        
+        .alert-notification.show {
+            transform: translateX(0);
+        }
+        
+        .particle-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+    </style>
+</head>
+<body>
+    <!-- Particle Background -->
+    <canvas id="particle-canvas" class="particle-bg"></canvas>
+    
+    <!-- Navigation -->
+    <nav class="glass-nav fixed top-0 left-0 right-0 z-50 px-6 py-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-cyan-400 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">✈</span>
+                    </div>
+                    <h1 class="text-xl font-bold text-white">SkyWatch Pro</h1>
+                </div>
+                <div class="hidden md:flex space-x-6">
+                    <a href="index.html" class="text-cyan-400 hover:text-cyan-300 transition-colors font-medium">Dashboard</a>
+                    <a href="aircraft.html" class="text-gray-300 hover:text-white transition-colors">Aircraft</a>
+                    <a href="analytics.html" class="text-gray-300 hover:text-white transition-colors">Analytics</a>
+                    <a href="settings.html" class="text-gray-300 hover:text-white transition-colors">Settings</a>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-2">
+                    <div class="status-indicator status-online"></div>
+                    <span class="text-sm text-gray-300">Live Data</span>
+                </div>
+                <div class="text-sm text-gray-400">
+                    <span id="current-time">--:--:-- UTC</span>
+                </div>
+                <button class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">
+                    Export Data
+                </button>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <div class="pt-20 min-h-screen">
+        <div class="flex h-screen">
+            <!-- Left Sidebar - Aircraft List -->
+            <div class="w-80 bg-gray-900 bg-opacity-50 backdrop-blur-sm border-r border-gray-700 flex flex-col">
+                <!-- Search and Filters -->
+                <div class="p-4 border-b border-gray-700">
+                    <div class="space-y-3">
+                        <input type="text" id="search-input" placeholder="Search by callsign..." 
+                               class="w-full px-3 py-2 rounded-lg filter-input text-sm">
+                        
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="airline-filter" class="px-3 py-2 rounded-lg filter-input text-sm">
+                                <option value="">All Airlines</option>
+                                <option value="UAL">United Airlines</option>
+                                <option value="DAL">Delta Airlines</option>
+                                <option value="AAL">American Airlines</option>
+                                <option value="BAW">British Airways</option>
+                                <option value="DLH">Lufthansa</option>
+                            </select>
+                            
+                            <select id="status-filter" class="px-3 py-2 rounded-lg filter-input text-sm">
+                                <option value="">All Status</option>
+                                <option value="climbing">Climbing</option>
+                                <option value="descending">Descending</option>
+                                <option value="cruising">Cruising</option>
+                                <option value="ground">On Ground</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Aircraft List -->
+                <div class="flex-1 overflow-y-auto">
+                    <div class="p-4">
+                        <h3 class="text-sm font-semibold text-gray-400 mb-3">ACTIVE AIRCRAFT (<span id="aircraft-count">0</span>)</h3>
+                        <div id="aircraft-list" class="space-y-2">
+                            <!-- Aircraft items will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Main Map Area -->
+            <div class="flex-1 relative">
+                <div id="map" class="w-full h-full"></div>
+                
+                <!-- Map Controls -->
+                <div class="absolute top-4 right-4 space-y-2">
+                    <div class="data-card rounded-lg p-3">
+                        <button id="center-map" class="btn-primary w-full px-3 py-2 rounded text-sm">
+                            Center on Aircraft
+                        </button>
+                    </div>
+                    
+                    <div class="data-card rounded-lg p-3">
+                        <div class="space-y-2">
+                            <label class="flex items-center space-x-2 text-sm">
+                                <input type="checkbox" id="show-trails" checked class="rounded">
+                                <span>Show Trails</span>
+                            </label>
+                            <label class="flex items-center space-x-2 text-sm">
+                                <input type="checkbox" id="show-labels" checked class="rounded">
+                                <span>Show Labels</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Bottom Stats Panel -->
+                <div class="absolute bottom-4 left-4 right-4">
+                    <div class="grid grid-cols-4 gap-4">
+                        <div class="metric-card rounded-lg p-4">
+                            <div class="text-2xl font-bold text-cyan-400" id="total-aircraft">0</div>
+                            <div class="text-sm text-gray-400">Total Aircraft</div>
+                        </div>
+                        <div class="metric-card rounded-lg p-4">
+                            <div class="text-2xl font-bold text-green-400" id="avg-altitude">0 ft</div>
+                            <div class="text-sm text-gray-400">Avg Altitude</div>
+                        </div>
+                        <div class="metric-card rounded-lg p-4">
+                            <div class="text-2xl font-bold text-yellow-400" id="max-speed">0 kts</div>
+                            <div class="text-sm text-gray-400">Max Speed</div>
+                        </div>
+                        <div class="metric-card rounded-lg p-4">
+                            <div class="text-2xl font-bold text-orange-400" id="busy-airline">--</div>
+                            <div class="text-sm text-gray-400">Busiest Airline</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Alert Notification -->
+    <div id="alert-notification" class="alert-notification data-card rounded-lg p-4 max-w-sm">
+        <div class="flex items-start space-x-3">
+            <div class="flex-shrink-0">
+                <div class="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
+                    <span class="text-white text-xs">!</span>
+                </div>
+            </div>
+            <div class="flex-1">
+                <h4 class="font-semibold text-sm text-white">Alert</h4>
+                <p class="text-xs text-gray-300 mt-1" id="alert-message">Emergency squawk detected</p>
+            </div>
+            <button onclick="closeAlert()" class="text-gray-400 hover:text-white">
+                <span class="text-sm">×</span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Aircraft Detail Modal -->
+    <div id="aircraft-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center">
+        <div class="data-card rounded-lg p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold text-white" id="modal-title">Aircraft Details</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-white text-xl">×</button>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-6">
+                <div>
+                    <h4 class="font-semibold text-cyan-400 mb-3">Flight Information</h4>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Callsign:</span>
+                            <span id="modal-callsign">--</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">ICAO24:</span>
+                            <span id="modal-icao24">--</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Origin:</span>
+                            <span id="modal-origin">--</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Altitude:</span>
+                            <span id="modal-altitude">-- ft</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Speed:</span>
+                            <span id="modal-speed">-- kts</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Heading:</span>
+                            <span id="modal-heading">--°</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="font-semibold text-cyan-400 mb-3">Position</h4>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Latitude:</span>
+                            <span id="modal-lat">--</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Longitude:</span>
+                            <span id="modal-lon">--</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Last Update:</span>
+                            <span id="modal-last-update">--</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Status:</span>
+                            <span id="modal-status">--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-6">
+                <div id="modal-mini-map" style="height: 200px;" class="rounded-lg overflow-hidden"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard - SkyWatch Pro</title>
+    
+    <!-- Core Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-navy: #1a2332;
+            --secondary-copper: #c77b3a;
+            --accent-blue: #00d4ff;
+            --background-charcoal: #2d3748;
+            --text-light: #e2e8f0;
+            --success-green: #10b981;
+            --warning-amber: #f59e0b;
+            --error-red: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--primary-navy) 0%, var(--background-charcoal) 100%);
+            color: var(--text-light);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        
+        .glass-nav {
+            backdrop-filter: blur(10px);
+            background: rgba(26, 35, 50, 0.8);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+        }
+        
+        .data-card {
+            background: rgba(45, 55, 72, 0.9);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        
+        .data-card:hover {
+            border-color: rgba(0, 212, 255, 0.4);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.1);
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, rgba(45, 55, 72, 0.9), rgba(26, 35, 50, 0.9));
+            border: 1px solid rgba(199, 123, 58, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+        
+        .metric-card:hover::before {
+            left: 100%;
+        }
+        
+        .chart-container {
+            background: rgba(26, 35, 50, 0.6);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            min-height: 400px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-blue), #0099cc);
+            border: none;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3);
+        }
+        
+        .filter-select {
+            background: rgba(45, 55, 72, 0.8);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            color: var(--text-light);
+            transition: all 0.3s ease;
+        }
+        
+        .filter-select:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1);
+            outline: none;
+        }
+        
+        .metric-large {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-blue), var(--secondary-copper));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .trend-up {
+            color: var(--success-green);
+        }
+        
+        .trend-down {
+            color: var(--error-red);
+        }
+        
+        .trend-neutral {
+            color: var(--warning-amber);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="glass-nav fixed top-0 left-0 right-0 z-50 px-6 py-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-cyan-400 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">✈</span>
+                    </div>
+                    <h1 class="text-xl font-bold text-white">SkyWatch Pro</h1>
+                </div>
+                <div class="hidden md:flex space-x-6">
+                    <a href="index.html" class="text-gray-300 hover:text-white transition-colors">Dashboard</a>
+                    <a href="aircraft.html" class="text-gray-300 hover:text-white transition-colors">Aircraft</a>
+                    <a href="analytics.html" class="text-cyan-400 hover:text-cyan-300 transition-colors font-medium">Analytics</a>
+                    <a href="settings.html" class="text-gray-300 hover:text-white transition-colors">Settings</a>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <div class="text-sm text-gray-400">
+                    <span id="current-time">--:--:-- UTC</span>
+                </div>
+                <button onclick="exportAnalytics()" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">
+                    Export Report
+                </button>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <div class="pt-20 min-h-screen">
+        <div class="container mx-auto px-6 py-8">
+            <!-- Header -->
+            <div class="flex items-center justify-between mb-8">
+                <div>
+                    <h1 class="text-3xl font-bold text-white mb-2">Analytics Dashboard</h1>
+                    <p class="text-gray-400">Comprehensive aircraft traffic analysis and insights</p>
+                </div>
+                
+                <!-- Time Range Selector -->
+                <div class="flex items-center space-x-4">
+                    <select id="time-range" class="filter-select px-4 py-2 rounded-lg text-sm">
+                        <option value="1h">Last Hour</option>
+                        <option value="6h" selected>Last 6 Hours</option>
+                        <option value="24h">Last 24 Hours</option>
+                        <option value="7d">Last 7 Days</option>
+                        <option value="30d">Last 30 Days</option>
+                    </select>
+                    
+                    <select id="data-filter" class="filter-select px-4 py-2 rounded-lg text-sm">
+                        <option value="all">All Data</option>
+                        <option value="commercial">Commercial Only</option>
+                        <option value="cargo">Cargo Only</option>
+                        <option value="private">Private Only</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Key Performance Indicators -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="metric-card rounded-lg p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm text-gray-400">Total Aircraft Tracked</span>
+                        <span class="trend-up text-xs">↗ +12%</span>
+                    </div>
+                    <div class="metric-large" id="total-aircraft-kpi">1,247</div>
+                    <div class="text-xs text-gray-400 mt-2">vs. previous period</div>
+                </div>
+                
+                <div class="metric-card rounded-lg p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm text-gray-400">Average Altitude</span>
+                        <span class="trend-neutral text-xs">→ 0%</span>
+                    </div>
+                    <div class="metric-large" id="avg-altitude-kpi">32,450</div>
+                    <div class="text-xs text-gray-400 mt-2">feet above sea level</div>
+                </div>
+                
+                <div class="metric-card rounded-lg p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm text-gray-400">Peak Traffic</span>
+                        <span class="trend-up text-xs">↗ +8%</span>
+                    </div>
+                    <div class="metric-large" id="peak-traffic-kpi">156</div>
+                    <div class="text-xs text-gray-400 mt-2">aircraft at 15:30 UTC</div>
+                </div>
+                
+                <div class="metric-card rounded-lg p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm text-gray-400">Coverage Area</span>
+                        <span class="trend-up text-xs">↗ +5%</span>
+                    </div>
+                    <div class="metric-large" id="coverage-area-kpi">2.1M</div>
+                    <div class="text-xs text-gray-400 mt-2">square kilometers</div>
+                </div>
+            </div>
+            
+            <!-- Charts Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <!-- Traffic Volume Chart -->
+                <div class="data-card rounded-lg p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-cyan-400">Traffic Volume Trends</h3>
+                        <div class="flex space-x-2">
+                            <button class="text-xs px-2 py-1 rounded bg-cyan-600 text-white">Hourly</button>
+                            <button class="text-xs px-2 py-1 rounded bg-gray-600 text-gray-300">Daily</button>
+                        </div>
+                    </div>
+                    <div id="traffic-volume-chart" class="chart-container"></div>
+                </div>
+                
+                <!-- Altitude Distribution -->
+                <div class="data-card rounded-lg p-6">
+                    <h3 class="text-lg font-semibold text-cyan-400 mb-4">Altitude Distribution</h3>
+                    <div id="altitude-distribution-chart" class="chart-container"></div>
+                </div>
+                
+                <!-- Airline Analysis -->
+                <div class="data-card rounded-lg p-6">
+                    <h3 class="text-lg font-semibold text-cyan-400 mb-4">Top Airlines by Traffic</h3>
+                    <div id="airline-analysis-chart" class="chart-container"></div>
+                </div>
+                
+                <!-- Geographic Distribution -->
+                <div class="data-card rounded-lg p-6">
+                    <h3 class="text-lg font-semibold text-cyan-400 mb-4">Regional Traffic Distribution</h3>
+                    <div id="geographic-chart" class="chart-container"></div>
+                </div>
+            </div>
+            
+            <!-- Detailed Analytics -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Flight Status Breakdown -->
+                <div class="data-card rounded-lg p-6">
+                    <h3 class="text-lg font-semibold text-cyan-400 mb-4">Flight Status Breakdown</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-4 h-4 bg-green-400 rounded-full"></div>
+                                <span class="text-sm">Cruising</span>
+                            </div>
+                            <div class="text-right">
+                                <div class="font-semibold text-white">847</div>
+                                <div class="text-xs text-gray-400">(68%)</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-4 h-4 bg-blue-400 rounded-full"></div>
+                                <span class="text-sm">Climbing</span>
+                            </div>
+                            <div class="text-right">
+                                <div class="font-semibold text-white">234</div>
+                                <div class="text-xs text-gray-400">(19%)</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-4 h-4 bg-yellow-400 rounded-full"></div>
+                                <span class="text-sm">Descending</span>
+                            </div>
+                            <div class="text-right">
+                                <div class="font-semibold text-white">145</div>
+                                <div class="text-xs text-gray-400">(12%)</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-4 h-4 bg-gray-400 rounded-full"></div>
+                                <span class="text-sm">On Ground</span>
+                            </div>
+                            <div class="text-right">
+                                <div class="font-semibold text-white">21</div>
+                                <div class="text-xs text-gray-400">(2%)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Speed Analysis -->
+                <div class="data-card rounded-lg p-6">
+                    <h3 class="text-lg font-semibold text-cyan-400 mb-4">Speed Analysis</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-sm text-gray-400">Average Speed</span>
+                                <span class="text-sm text-white">432 kts</span>
+                            </div>
+                            <div class="w-full bg-gray-700 rounded-full h-2">
+                                <div class="bg-cyan-400 h-2 rounded-full" style="width: 72%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-sm text-gray-400">Max Speed</span>
+                                <span class="text-sm text-white">587 kts</span>
+                            </div>
+                            <div class="w-full bg-gray-700 rounded-full h-2">
+                                <div class="bg-green-400 h-2 rounded-full" style="width: 98%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-sm text-gray-400">Min Speed</span>
+                                <span class="text-sm text-white">198 kts</span>
+                            </div>
+                            <div class="w-full bg-gray-700 rounded-full h-2">
+                                <div class="bg-yellow-400 h-2 rounded-full" style="width: 33%"></div>
+                            </div>
+                        </div>
+                        <div class="pt-4">
+                            <div class="text-xs text-gray-400 mb-2">Speed Distribution</div>
+                            <div class="grid grid-cols-3 gap-2 text-xs">
+                                <div class="text-center">
+                                    <div class="text-white font-semibold">234</div>
+                                    <div class="text-gray-400">200-300 kts</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-white font-semibold">678</div>
+                                    <div class="text-gray-400">300-500 kts</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-white font-semibold">335</div>
+                                    <div class="text-gray-400">500+ kts</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Recent Alerts -->
+                <div class="data-card rounded-lg p-6">
+                    <h3 class="text-lg font-semibold text-cyan-400 mb-4">Recent Alerts</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-start space-x-3 p-3 bg-red-900 bg-opacity-30 rounded-lg border border-red-700">
+                            <div class="w-2 h-2 bg-red-400 rounded-full mt-2"></div>
+                            <div class="flex-1">
+                                <div class="text-sm font-medium text-white">Emergency Squawk</div>
+                                <div class="text-xs text-gray-400">UAL456 - 7500 detected</div>
+                                <div class="text-xs text-red-400">2 minutes ago</div>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3 p-3 bg-yellow-900 bg-opacity-30 rounded-lg border border-yellow-700">
+                            <div class="w-2 h-2 bg-yellow-400 rounded-full mt-2"></div>
+                            <div class="flex-1">
+                                <div class="text-sm font-medium text-white">Low Altitude Warning</div>
+                                <div class="text-xs text-gray-400">DAL789 - Below 10,000 ft</div>
+                                <div class="text-xs text-yellow-400">5 minutes ago</div>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3 p-3 bg-blue-900 bg-opacity-30 rounded-lg border border-blue-700">
+                            <div class="w-2 h-2 bg-blue-400 rounded-full mt-2"></div>
+                            <div class="flex-1">
+                                <div class="text-sm font-medium text-white">Signal Loss</div>
+                                <div class="text-xs text-gray-400">AAL123 - ADS-B timeout</div>
+                                <div class="text-xs text-blue-400">12 minutes ago</div>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3 p-3 bg-green-900 bg-opacity-30 rounded-lg border border-green-700">
+                            <div class="w-2 h-2 bg-green-400 rounded-full mt-2"></div>
+                            <div class="flex-1">
+                                <div class="text-sm font-medium text-white">Normal Operations</div>
+                                <div class="text-xs text-gray-400">BAW456 - All systems normal</div>
+                                <div class="text-xs text-green-400">15 minutes ago</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Analytics Dashboard Controller
+        class AnalyticsController {
+            constructor() {
+                this.charts = {};
+                this.init();
+            }
+            
+            init() {
+                this.initializeClock();
+                this.initializeCharts();
+                this.initializeEventListeners();
+                this.animateElements();
+            }
+            
+            initializeClock() {
+                const updateClock = () => {
+                    const now = new Date();
+                    document.getElementById('current-time').textContent = 
+                        now.toUTCString().split(' ')[4] + ' UTC';
+                };
+                
+                updateClock();
+                setInterval(updateClock, 1000);
+            }
+            
+            initializeEventListeners() {
+                document.getElementById('time-range').addEventListener('change', (e) => {
+                    this.updateChartsForTimeRange(e.target.value);
+                });
+                
+                document.getElementById('data-filter').addEventListener('change', (e) => {
+                    this.updateChartsForFilter(e.target.value);
+                });
+            }
+            
+            initializeCharts() {
+                this.initTrafficVolumeChart();
+                this.initAltitudeDistributionChart();
+                this.initAirlineAnalysisChart();
+                this.initGeographicChart();
+            }
+            
+            initTrafficVolumeChart() {
+                const chartContainer = document.getElementById('traffic-volume-chart');
+                this.charts.trafficVolume = echarts.init(chartContainer);
+                
+                // Generate sample data for the last 24 hours
+                const hours = [];
+                const trafficData = [];
+                const now = new Date();
+                
+                for (let i = 23; i >= 0; i--) {
+                    const time = new Date(now.getTime() - i * 60 * 60 * 1000);
+                    hours.push(time.getHours() + ':00');
+                    
+                    // Simulate traffic pattern with peaks during day hours
+                    const hour = time.getHours();
+                    let baseTraffic = 50;
+                    if (hour >= 6 && hour <= 22) {
+                        baseTraffic += Math.sin((hour - 6) / 16 * Math.PI) * 100;
+                    }
+                    trafficData.push(Math.floor(baseTraffic + Math.random() * 30));
+                }
+                
+                const option = {
+                    backgroundColor: 'transparent',
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '3%',
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: hours,
+                        axisLine: { lineStyle: { color: '#6b7280' } },
+                        axisLabel: { color: '#9ca3af', fontSize: 11 }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        axisLine: { lineStyle: { color: '#6b7280' } },
+                        axisLabel: { color: '#9ca3af', fontSize: 11 },
+                        splitLine: { lineStyle: { color: '#374151' } }
+                    },
+                    series: [{
+                        data: trafficData,
+                        type: 'line',
+                        smooth: true,
+                        lineStyle: {
+                            color: '#00d4ff',
+                            width: 3
+                        },
+                        areaStyle: {
+                            color: {
+                                type: 'linear',
+                                x: 0, y: 0, x2: 0, y2: 1,
+                                colorStops: [
+                                    { offset: 0, color: 'rgba(0, 212, 255, 0.3)' },
+                                    { offset: 1, color: 'rgba(0, 212, 255, 0.05)' }
+                                ]
+                            }
+                        },
+                        symbol: 'circle',
+                        symbolSize: 6,
+                        itemStyle: { color: '#00d4ff' }
+                    }],
+                    tooltip: {
+                        trigger: 'axis',
+                        backgroundColor: 'rgba(45, 55, 72, 0.9)',
+                        borderColor: '#00d4ff',
+                        textStyle: { color: '#e2e8f0' },
+                        formatter: function(params) {
+                            return `Time: ${params[0].axisValue}<br/>Aircraft: ${params[0].value}`;
+                        }
+                    }
+                };
+                
+                this.charts.trafficVolume.setOption(option);
+            }
+            
+            initAltitudeDistributionChart() {
+                const chartContainer = document.getElementById('altitude-distribution-chart');
+                this.charts.altitudeDistribution = echarts.init(chartContainer);
+                
+                const altitudeRanges = ['0-10k ft', '10-20k ft', '20-30k ft', '30-40k ft', '40k+ ft'];
+                const aircraftCounts = [45, 123, 287, 456, 89];
+                
+                const option = {
+                    backgroundColor: 'transparent',
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '3%',
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: altitudeRanges,
+                        axisLine: { lineStyle: { color: '#6b7280' } },
+                        axisLabel: { color: '#9ca3af', fontSize: 11 }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        axisLine: { lineStyle: { color: '#6b7280' } },
+                        axisLabel: { color: '#9ca3af', fontSize: 11 },
+                        splitLine: { lineStyle: { color: '#374151' } }
+                    },
+                    series: [{
+                        data: aircraftCounts,
+                        type: 'bar',
+                        itemStyle: {
+                            color: {
+                                type: 'linear',
+                                x: 0, y: 0, x2: 0, y2: 1,
+                                colorStops: [
+                                    { offset: 0, color: '#00d4ff' },
+                                    { offset: 1, color: '#c77b3a' }
+                                ]
+                            },
+                            borderRadius: [4, 4, 0, 0]
+                        },
+                        emphasis: {
+                            itemStyle: {
+                                color: {
+                                    type: 'linear',
+                                    x: 0, y: 0, x2: 0, y2: 1,
+                                    colorStops: [
+                                        { offset: 0, color: '#33ddff' },
+                                        { offset: 1, color: '#d4945a' }
+                                    ]
+                                }
+                            }
+                        }
+                    }],
+                    tooltip: {
+                        trigger: 'axis',
+                        backgroundColor: 'rgba(45, 55, 72, 0.9)',
+                        borderColor: '#00d4ff',
+                        textStyle: { color: '#e2e8f0' },
+                        formatter: function(params) {
+                            return `${params[0].axisValue}<br/>Aircraft: ${params[0].value}`;
+                        }
+                    }
+                };
+                
+                this.charts.altitudeDistribution.setOption(option);
+            }
+            
+            initAirlineAnalysisChart() {
+                const chartContainer = document.getElementById('airline-analysis-chart');
+                this.charts.airlineAnalysis = echarts.init(chartContainer);
+                
+                const airlines = ['UAL', 'DAL', 'AAL', 'BAW', 'DLH', 'KLM', 'AFR', 'SWR'];
+                const trafficCounts = [156, 134, 128, 98, 87, 76, 69, 54];
+                
+                const option = {
+                    backgroundColor: 'transparent',
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '3%',
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'value',
+                        axisLine: { lineStyle: { color: '#6b7280' } },
+                        axisLabel: { color: '#9ca3af', fontSize: 11 },
+                        splitLine: { lineStyle: { color: '#374151' } }
+                    },
+                    yAxis: {
+                        type: 'category',
+                        data: airlines,
+                        axisLine: { lineStyle: { color: '#6b7280' } },
+                        axisLabel: { color: '#9ca3af', fontSize: 11 }
+                    },
+                    series: [{
+                        type: 'bar',
+                        data: trafficCounts.map((value, index) => ({
+                            value: value,
+                            itemStyle: {
+                                color: {
+                                    type: 'linear',
+                                    x: 0, y: 0, x2: 1, y2: 0,
+                                    colorStops: [
+                                        { offset: 0, color: '#00d4ff' },
+                                        { offset: 1, color: '#10b981' }
+                                    ]
+                                }
+                            }
+                        })),
+                        barWidth: '60%'
+                    }],
+                    tooltip: {
+                        trigger: 'axis',
+                        backgroundColor: 'rgba(45, 55, 72, 0.9)',
+                        borderColor: '#00d4ff',
+                        textStyle: { color: '#e2e8f0' },
+                        formatter: function(params) {
+                            return `${params[0].axisValue}<br/>Aircraft: ${params[0].value}`;
+                        }
+                    }
+                };
+                
+                this.charts.airlineAnalysis.setOption(option);
+            }
+            
+            initGeographicChart() {
+                const chartContainer = document.getElementById('geographic-chart');
+                this.charts.geographic = echarts.init(chartContainer);
+                
+                const regions = ['North America', 'Europe', 'Asia Pacific', 'Middle East', 'Latin America', 'Africa'];
+                const trafficData = [456, 287, 234, 156, 89, 45];
+                
+                const option = {
+                    backgroundColor: 'transparent',
+                    tooltip: {
+                        trigger: 'item',
+                        backgroundColor: 'rgba(45, 55, 72, 0.9)',
+                        borderColor: '#00d4ff',
+                        textStyle: { color: '#e2e8f0' },
+                        formatter: '{b}: {c} ({d}%)'
+                    },
+                    series: [{
+                        type: 'pie',
+                        radius: ['40%', '70%'],
+                        center: ['50%', '50%'],
+                        data: trafficData.map((value, index) => ({
+                            value: value,
+                            name: regions[index],
+                            itemStyle: {
+                                color: [
+                                    '#00d4ff', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'
+                                ][index]
+                            }
+                        })),
+                        emphasis: {
+                            itemStyle: {
+                                shadowBlur: 10,
+                                shadowOffsetX: 0,
+                                shadowColor: 'rgba(0, 0, 0, 0.5)'
+                            }
+                        },
+                        label: {
+                            color: '#e2e8f0',
+                            fontSize: 11
+                        },
+                        labelLine: {
+                            lineStyle: { color: '#6b7280' }
+                        }
+                    }]
+                };
+                
+                this.charts.geographic.setOption(option);
+            }
+            
+            updateChartsForTimeRange(range) {
+                console.log('Updating charts for time range:', range);
+                // In a real implementation, this would fetch new data based on the time range
+                this.showNotification(`Updated charts for ${range} time range`, 'info');
+            }
+            
+            updateChartsForFilter(filter) {
+                console.log('Updating charts for filter:', filter);
+                // In a real implementation, this would filter the data
+                this.showNotification(`Applied ${filter} filter`, 'info');
+            }
+            
+            animateElements() {
+                // Animate metric cards
+                anime({
+                    targets: '.metric-card',
+                    translateY: [20, 0],
+                    opacity: [0, 1],
+                    delay: anime.stagger(100),
+                    duration: 600,
+                    easing: 'easeOutQuad'
+                });
+                
+                // Animate data cards
+                anime({
+                    targets: '.data-card',
+                    translateY: [30, 0],
+                    opacity: [0, 1],
+                    delay: anime.stagger(150, {start: 300}),
+                    duration: 800,
+                    easing: 'easeOutQuad'
+                });
+            }
+            
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.className = `fixed top-20 right-4 p-4 rounded-lg shadow-lg z-50 ${
+                    type === 'success' ? 'bg-green-600' : 
+                    type === 'warning' ? 'bg-yellow-600' : 
+                    type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+                } text-white`;
+                notification.textContent = message;
+                
+                document.body.appendChild(notification);
+                
+                anime({
+                    targets: notification,
+                    translateX: [300, 0],
+                    opacity: [0, 1],
+                    duration: 300,
+                    easing: 'easeOutQuad'
+                });
+                
+                setTimeout(() => {
+                    anime({
+                        targets: notification,
+                        translateX: [0, 300],
+                        opacity: [1, 0],
+                        duration: 300,
+                        easing: 'easeInQuad',
+                        complete: () => {
+                            document.body.removeChild(notification);
+                        }
+                    });
+                }, 3000);
+            }
+        }
+        
+        // Global functions
+        function exportAnalytics() {
+            // In a real implementation, this would generate and download a report
+            console.log('Exporting analytics report...');
+            
+            // Simulate export
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-20 right-4 p-4 rounded-lg shadow-lg z-50 bg-green-600 text-white';
+            notification.textContent = 'Analytics report exported successfully!';
+            
+            document.body.appendChild(notification);
+            
+            anime({
+                targets: notification,
+                translateX: [300, 0],
+                opacity: [0, 1],
+                duration: 300,
+                easing: 'easeOutQuad'
+            });
+            
+            setTimeout(() => {
+                anime({
+                    targets: notification,
+                    translateX: [0, 300],
+                    opacity: [1, 0],
+                    duration: 300,
+                    easing: 'easeInQuad',
+                    complete: () => {
+                        document.body.removeChild(notification);
+                    }
+                });
+            }, 3000);
+        }
+        
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new AnalyticsController();
+        });
+    </script>
+</body>
+</html>

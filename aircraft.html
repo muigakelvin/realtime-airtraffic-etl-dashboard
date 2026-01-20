@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aircraft Details - SkyWatch Pro</title>
+    
+    <!-- Core Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-navy: #1a2332;
+            --secondary-copper: #c77b3a;
+            --accent-blue: #00d4ff;
+            --background-charcoal: #2d3748;
+            --text-light: #e2e8f0;
+            --success-green: #10b981;
+            --warning-amber: #f59e0b;
+            --error-red: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--primary-navy) 0%, var(--background-charcoal) 100%);
+            color: var(--text-light);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        
+        .glass-nav {
+            backdrop-filter: blur(10px);
+            background: rgba(26, 35, 50, 0.8);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+        }
+        
+        .data-card {
+            background: rgba(45, 55, 72, 0.9);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        
+        .data-card:hover {
+            border-color: rgba(0, 212, 255, 0.4);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.1);
+        }
+        
+        .aircraft-image {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(199, 123, 58, 0.1));
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .aircraft-image:hover {
+            border-color: rgba(0, 212, 255, 0.6);
+            transform: scale(1.02);
+        }
+        
+        .flight-path-container {
+            position: relative;
+            background: rgba(26, 35, 50, 0.8);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+        }
+        
+        .timeline-item {
+            position: relative;
+            padding-left: 2rem;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0.5rem;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+        }
+        
+        .timeline-item::after {
+            content: '';
+            position: absolute;
+            left: 5px;
+            top: 1.25rem;
+            width: 2px;
+            height: calc(100% - 0.75rem);
+            background: rgba(0, 212, 255, 0.3);
+        }
+        
+        .timeline-item:last-child::after {
+            display: none;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-blue), #0099cc);
+            border: none;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3);
+        }
+        
+        .metric-large {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-blue), var(--secondary-copper));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .chart-container {
+            background: rgba(26, 35, 50, 0.6);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 0.5rem;
+            padding: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="glass-nav fixed top-0 left-0 right-0 z-50 px-6 py-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-cyan-400 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">✈</span>
+                    </div>
+                    <h1 class="text-xl font-bold text-white">SkyWatch Pro</h1>
+                </div>
+                <div class="hidden md:flex space-x-6">
+                    <a href="index.html" class="text-gray-300 hover:text-white transition-colors">Dashboard</a>
+                    <a href="aircraft.html" class="text-cyan-400 hover:text-cyan-300 transition-colors font-medium">Aircraft</a>
+                    <a href="analytics.html" class="text-gray-300 hover:text-white transition-colors">Analytics</a>
+                    <a href="settings.html" class="text-gray-300 hover:text-white transition-colors">Settings</a>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <div class="text-sm text-gray-400">
+                    <span id="current-time">--:--:-- UTC</span>
+                </div>
+                <button onclick="window.history.back()" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">
+                    ← Back to Dashboard
+                </button>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <div class="pt-20 min-h-screen">
+        <div class="container mx-auto px-6 py-8">
+            <!-- Aircraft Header -->
+            <div class="data-card rounded-lg p-6 mb-8">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-6">
+                        <div class="aircraft-image w-24 h-24 rounded-lg flex items-center justify-center">
+                            <span class="text-4xl">✈️</span>
+                        </div>
+                        <div>
+                            <h1 class="text-3xl font-bold text-white mb-2" id="aircraft-callsign">UAL1234</h1>
+                            <div class="flex items-center space-x-4 text-sm text-gray-400">
+                                <span id="aircraft-type">Boeing 737-800</span>
+                                <span>•</span>
+                                <span id="aircraft-registration">N12345</span>
+                                <span>•</span>
+                                <span id="aircraft-airline">United Airlines</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="metric-large" id="current-altitude">35,000</div>
+                        <div class="text-sm text-gray-400">Current Altitude (ft)</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Key Metrics -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
+                <div class="data-card rounded-lg p-6 text-center">
+                    <div class="text-2xl font-bold text-cyan-400" id="current-speed">485</div>
+                    <div class="text-sm text-gray-400 mt-1">Speed (kts)</div>
+                </div>
+                <div class="data-card rounded-lg p-6 text-center">
+                    <div class="text-2xl font-bold text-green-400" id="current-heading">245</div>
+                    <div class="text-sm text-gray-400 mt-1">Heading (°)</div>
+                </div>
+                <div class="data-card rounded-lg p-6 text-center">
+                    <div class="text-2xl font-bold text-yellow-400" id="vertical-rate">+1,200</div>
+                    <div class="text-sm text-gray-400 mt-1">Vertical Rate (ft/min)</div>
+                </div>
+                <div class="data-card rounded-lg p-6 text-center">
+                    <div class="text-2xl font-bold text-orange-400" id="distance-traveled">1,247</div>
+                    <div class="text-sm text-gray-400 mt-1">Distance (nm)</div>
+                </div>
+            </div>
+            
+            <!-- Main Content Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Left Column - Flight Information -->
+                <div class="space-y-6">
+                    <!-- Current Position -->
+                    <div class="data-card rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-cyan-400 mb-4">Current Position</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Latitude:</span>
+                                <span class="font-mono" id="current-lat">40.7128° N</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Longitude:</span>
+                                <span class="font-mono" id="current-lon">-74.0060° W</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Country:</span>
+                                <span id="current-country">United States</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Last Update:</span>
+                                <span id="last-update">2 seconds ago</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Flight Details -->
+                    <div class="data-card rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-cyan-400 mb-4">Flight Details</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Origin:</span>
+                                <span id="flight-origin">KJFK - New York</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Destination:</span>
+                                <span id="flight-destination">KLAX - Los Angeles</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Departure:</span>
+                                <span id="departure-time">14:30 UTC</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Estimated Arrival:</span>
+                                <span id="arrival-time">18:45 UTC</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Flight Duration:</span>
+                                <span id="flight-duration">5h 15m</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Aircraft Specifications -->
+                    <div class="data-card rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-cyan-400 mb-4">Aircraft Specifications</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Model:</span>
+                                <span id="aircraft-model">Boeing 737-824</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Manufacturer:</span>
+                                <span id="aircraft-manufacturer">Boeing</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Engines:</span>
+                                <span id="aircraft-engines">2 x CFM56-7B</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Max Speed:</span>
+                                <span id="aircraft-max-speed">514 kts</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Service Ceiling:</span>
+                                <span id="aircraft-service-ceiling">41,000 ft</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Center Column - Flight Path Map -->
+                <div class="space-y-6">
+                    <div class="flight-path-container rounded-lg p-4">
+                        <h3 class="text-lg font-semibold text-cyan-400 mb-4">Flight Path</h3>
+                        <div id="flight-path-map" style="height: 400px;" class="rounded-lg overflow-hidden"></div>
+                    </div>
+                    
+                    <!-- Altitude Chart -->
+                    <div class="chart-container">
+                        <h3 class="text-lg font-semibold text-cyan-400 mb-4">Altitude Profile</h3>
+                        <div id="altitude-chart" style="height: 300px;"></div>
+                    </div>
+                </div>
+                
+                <!-- Right Column - Flight History & Analysis -->
+                <div class="space-y-6">
+                    <!-- Flight Timeline -->
+                    <div class="data-card rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-cyan-400 mb-4">Flight Timeline</h3>
+                        <div class="space-y-4" id="flight-timeline">
+                            <div class="timeline-item">
+                                <div class="text-sm font-medium text-white">Departure</div>
+                                <div class="text-xs text-gray-400">14:30 UTC - KJFK Gate A12</div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="text-sm font-medium text-white">Takeoff</div>
+                                <div class="text-xs text-gray-400">14:55 UTC - Runway 22R</div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="text-sm font-medium text-white">Cruise Altitude</div>
+                                <div class="text-xs text-gray-400">15:45 UTC - FL350</div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="text-sm font-medium text-white">Current Position</div>
+                                <div class="text-xs text-gray-400">16:20 UTC - Over Colorado</div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="text-sm font-medium text-gray-500">Descent (Predicted)</div>
+                                <div class="text-xs text-gray-400">18:00 UTC - Begin descent</div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="text-sm font-medium text-gray-500">Landing (Predicted)</div>
+                                <div class="text-xs text-gray-400">18:30 UTC - KLAX Runway 25R</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Performance Metrics -->
+                    <div class="data-card rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-cyan-400 mb-4">Performance Analysis</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <span class="text-sm text-gray-400">Fuel Efficiency</span>
+                                    <span class="text-sm text-white">85%</span>
+                                </div>
+                                <div class="w-full bg-gray-700 rounded-full h-2">
+                                    <div class="bg-green-400 h-2 rounded-full" style="width: 85%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <span class="text-sm text-gray-400">On-Time Performance</span>
+                                    <span class="text-sm text-white">92%</span>
+                                </div>
+                                <div class="w-full bg-gray-700 rounded-full h-2">
+                                    <div class="bg-cyan-400 h-2 rounded-full" style="width: 92%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <span class="text-sm text-gray-400">Route Efficiency</span>
+                                    <span class="text-sm text-white">78%</span>
+                                </div>
+                                <div class="w-full bg-gray-700 rounded-full h-2">
+                                    <div class="bg-yellow-400 h-2 rounded-full" style="width: 78%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Weather Information -->
+                    <div class="data-card rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-cyan-400 mb-4">Weather Conditions</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Current Location:</span>
+                                <span class="text-white">Clear</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Wind:</span>
+                                <span class="text-white">120° at 25 kts</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Temperature:</span>
+                                <span class="text-white">-45°C</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Visibility:</span>
+                                <span class="text-white">Unlimited</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Aircraft Details Controller
+        class AircraftDetailsController {
+            constructor() {
+                this.map = null;
+                this.altitudeChart = null;
+                this.init();
+            }
+            
+            init() {
+                this.initializeClock();
+                this.initializeMap();
+                this.initializeAltitudeChart();
+                this.animateElements();
+            }
+            
+            initializeClock() {
+                const updateClock = () => {
+                    const now = new Date();
+                    document.getElementById('current-time').textContent = 
+                        now.toUTCString().split(' ')[4] + ' UTC';
+                };
+                
+                updateClock();
+                setInterval(updateClock, 1000);
+            }
+            
+            initializeMap() {
+                this.map = L.map('flight-path-map', {
+                    center: [40.7128, -74.0060],
+                    zoom: 5,
+                    zoomControl: false,
+                    attributionControl: false
+                });
+                
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    attribution: '© OpenStreetMap contributors © CARTO',
+                    subdomains: 'abcd',
+                    maxZoom: 19
+                }).addTo(this.map);
+                
+                // Add flight path
+                this.addFlightPath();
+                
+                // Add current position marker
+                const aircraftIcon = L.divIcon({
+                    html: `
+                        <div style="
+                            width: 20px;
+                            height: 20px;
+                            background: #00d4ff;
+                            border: 2px solid white;
+                            border-radius: 50%;
+                            position: relative;
+                            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+                        ">
+                            <div style="
+                                width: 0;
+                                height: 0;
+                                border-left: 4px solid transparent;
+                                border-right: 4px solid transparent;
+                                border-bottom: 8px solid white;
+                                position: absolute;
+                                top: -6px;
+                                left: 50%;
+                                transform: translateX(-50%);
+                            "></div>
+                        </div>
+                    `,
+                    className: 'aircraft-marker',
+                    iconSize: [20, 20],
+                    iconAnchor: [10, 10]
+                });
+                
+                L.marker([40.7128, -74.0060], {
+                    icon: aircraftIcon,
+                    rotationAngle: 245
+                }).addTo(this.map);
+                
+                // Add origin and destination markers
+                L.marker([40.6413, -73.7781], {
+                    icon: L.divIcon({
+                        html: '<div style="background: #10b981; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px;">KJFK</div>',
+                        className: 'airport-marker',
+                        iconSize: [40, 20],
+                        iconAnchor: [20, 10]
+                    })
+                }).addTo(this.map);
+                
+                L.marker([33.9425, -118.4081], {
+                    icon: L.divIcon({
+                        html: '<div style="background: #f59e0b; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px;">KLAX</div>',
+                        className: 'airport-marker',
+                        iconSize: [40, 20],
+                        iconAnchor: [20, 10]
+                    })
+                }).addTo(this.map);
+            }
+            
+            addFlightPath() {
+                // Sample flight path coordinates
+                const flightPath = [
+                    [40.6413, -73.7781], // KJFK
+                    [40.7128, -74.0060], // Current position
+                    [41.2033, -77.0045],
+                    [42.3601, -87.6500],
+                    [39.7392, -104.9903],
+                    [36.1699, -115.1398],
+                    [33.9425, -118.4081] // KLAX
+                ];
+                
+                // Draw completed path
+                const completedPath = flightPath.slice(0, 2);
+                L.polyline(completedPath, {
+                    color: '#10b981',
+                    weight: 3,
+                    opacity: 0.8
+                }).addTo(this.map);
+                
+                // Draw planned path
+                const plannedPath = flightPath.slice(1);
+                L.polyline(plannedPath, {
+                    color: '#6b7280',
+                    weight: 2,
+                    opacity: 0.6,
+                    dashArray: '10, 10'
+                }).addTo(this.map);
+            }
+            
+            initializeAltitudeChart() {
+                const chartContainer = document.getElementById('altitude-chart');
+                this.altitudeChart = echarts.init(chartContainer);
+                
+                // Generate sample altitude data
+                const timePoints = [];
+                const altitudeData = [];
+                const startTime = new Date();
+                startTime.setHours(14, 30, 0); // 14:30 UTC
+                
+                for (let i = 0; i <= 300; i += 10) { // 5 hours in 10-minute increments
+                    const time = new Date(startTime.getTime() + i * 60 * 1000);
+                    timePoints.push(time.toTimeString().slice(0, 5));
+                    
+                    let altitude;
+                    if (i < 25) { // Takeoff
+                        altitude = Math.pow(i / 25, 2) * 35000;
+                    } else if (i < 240) { // Cruise
+                        altitude = 35000 + Math.sin((i - 25) / 215 * Math.PI * 4) * 2000;
+                    } else { // Descent
+                        altitude = 35000 * Math.pow((300 - i) / 60, 2);
+                    }
+                    
+                    altitudeData.push(Math.round(altitude));
+                }
+                
+                const option = {
+                    backgroundColor: 'transparent',
+                    grid: {
+                        left: '10%',
+                        right: '10%',
+                        top: '15%',
+                        bottom: '15%'
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: timePoints,
+                        axisLine: { lineStyle: { color: '#6b7280' } },
+                        axisLabel: { color: '#9ca3af', fontSize: 10 }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        name: 'Altitude (ft)',
+                        nameTextStyle: { color: '#9ca3af' },
+                        axisLine: { lineStyle: { color: '#6b7280' } },
+                        axisLabel: { color: '#9ca3af', fontSize: 10 },
+                        splitLine: { lineStyle: { color: '#374151' } }
+                    },
+                    series: [{
+                        data: altitudeData,
+                        type: 'line',
+                        smooth: true,
+                        lineStyle: {
+                            color: '#00d4ff',
+                            width: 3
+                        },
+                        areaStyle: {
+                            color: {
+                                type: 'linear',
+                                x: 0, y: 0, x2: 0, y2: 1,
+                                colorStops: [
+                                    { offset: 0, color: 'rgba(0, 212, 255, 0.3)' },
+                                    { offset: 1, color: 'rgba(0, 212, 255, 0.05)' }
+                                ]
+                            }
+                        },
+                        symbol: 'circle',
+                        symbolSize: 6,
+                        itemStyle: { color: '#00d4ff' }
+                    }],
+                    tooltip: {
+                        trigger: 'axis',
+                        backgroundColor: 'rgba(45, 55, 72, 0.9)',
+                        borderColor: '#00d4ff',
+                        textStyle: { color: '#e2e8f0' },
+                        formatter: function(params) {
+                            const time = params[0].axisValue;
+                            const altitude = params[0].value;
+                            return `Time: ${time}<br/>Altitude: ${altitude.toLocaleString()} ft`;
+                        }
+                    }
+                };
+                
+                this.altitudeChart.setOption(option);
+                
+                // Handle resize
+                window.addEventListener('resize', () => {
+                    this.altitudeChart.resize();
+                });
+            }
+            
+            animateElements() {
+                // Animate metric cards
+                anime({
+                    targets: '.data-card',
+                    translateY: [20, 0],
+                    opacity: [0, 1],
+                    delay: anime.stagger(100),
+                    duration: 600,
+                    easing: 'easeOutQuad'
+                });
+                
+                // Animate timeline items
+                anime({
+                    targets: '.timeline-item',
+                    translateX: [-20, 0],
+                    opacity: [0, 1],
+                    delay: anime.stagger(150, {start: 500}),
+                    duration: 500,
+                    easing: 'easeOutQuad'
+                });
+            }
+        }
+        
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new AircraftDetailsController();
+        });
+    </script>
+</body>
+</html>

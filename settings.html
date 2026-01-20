@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - SkyWatch Pro</title>
+    
+    <!-- Core Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-navy: #1a2332;
+            --secondary-copper: #c77b3a;
+            --accent-blue: #00d4ff;
+            --background-charcoal: #2d3748;
+            --text-light: #e2e8f0;
+            --success-green: #10b981;
+            --warning-amber: #f59e0b;
+            --error-red: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--primary-navy) 0%, var(--background-charcoal) 100%);
+            color: var(--text-light);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        
+        .glass-nav {
+            backdrop-filter: blur(10px);
+            background: rgba(26, 35, 50, 0.8);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+        }
+        
+        .data-card {
+            background: rgba(45, 55, 72, 0.9);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        
+        .data-card:hover {
+            border-color: rgba(0, 212, 255, 0.4);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.1);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-blue), #0099cc);
+            border: none;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3);
+        }
+        
+        .btn-secondary {
+            background: rgba(45, 55, 72, 0.8);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            color: var(--text-light);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            border-color: var(--accent-blue);
+            background: rgba(45, 55, 72, 1);
+        }
+        
+        .form-input {
+            background: rgba(45, 55, 72, 0.8);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            color: var(--text-light);
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1);
+            outline: none;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            width: 48px;
+            height: 24px;
+            background: rgba(45, 55, 72, 0.8);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .toggle-switch.active {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+        
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+        
+        .toggle-switch.active::after {
+            transform: translateX(24px);
+        }
+        
+        .slider-container {
+            position: relative;
+            height: 6px;
+            background: rgba(45, 55, 72, 0.8);
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        
+        .slider-track {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--secondary-copper));
+            border-radius: 3px;
+            transition: all 0.3s ease;
+        }
+        
+        .slider-thumb {
+            position: absolute;
+            top: -6px;
+            width: 18px;
+            height: 18px;
+            background: white;
+            border: 2px solid var(--accent-blue);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 0 4px rgba(0, 212, 255, 0.2);
+        }
+        
+        .geofence-map {
+            height: 300px;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+        }
+        
+        .alert-item {
+            border-left: 4px solid var(--accent-blue);
+            background: rgba(26, 35, 50, 0.5);
+            transition: all 0.3s ease;
+        }
+        
+        .alert-item:hover {
+            background: rgba(26, 35, 50, 0.8);
+            border-left-color: var(--secondary-copper);
+        }
+        
+        .system-status {
+            display: flex;
+            align-items: center;
+            space-x: 2px;
+        }
+        
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-online {
+            background: var(--success-green);
+        }
+        
+        .status-warning {
+            background: var(--warning-amber);
+        }
+        
+        .status-error {
+            background: var(--error-red);
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="glass-nav fixed top-0 left-0 right-0 z-50 px-6 py-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-cyan-400 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">✈</span>
+                    </div>
+                    <h1 class="text-xl font-bold text-white">SkyWatch Pro</h1>
+                </div>
+                <div class="hidden md:flex space-x-6">
+                    <a href="index.html" class="text-gray-300 hover:text-white transition-colors">Dashboard</a>
+                    <a href="aircraft.html" class="text-gray-300 hover:text-white transition-colors">Aircraft</a>
+                    <a href="analytics.html" class="text-gray-300 hover:text-white transition-colors">Analytics</a>
+                    <a href="settings.html" class="text-cyan-400 hover:text-cyan-300 transition-colors font-medium">Settings</a>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <div class="system-status">
+                    <div class="status-indicator status-online mr-2"></div>
+                    <span class="text-sm text-gray-300">All Systems Operational</span>
+                </div>
+                <div class="text-sm text-gray-400">
+                    <span id="current-time">--:--:-- UTC</span>
+                </div>
+                <button onclick="saveSettings()" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">
+                    Save Settings
+                </button>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <div class="pt-20 min-h-screen">
+        <div class="container mx-auto px-6 py-8">
+            <!-- Header -->
+            <div class="flex items-center justify-between mb-8">
+                <div>
+                    <h1 class="text-3xl font-bold text-white mb-2">System Settings</h1>
+                    <p class="text-gray-400">Configure your aircraft monitoring system</p>
+                </div>
+                
+                <button onclick="resetToDefaults()" class="btn-secondary px-4 py-2 rounded-lg text-sm font-medium">
+                    Reset to Defaults
+                </button>
+            </div>
+            
+            <!-- Settings Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Left Column -->
+                <div class="space-y-8">
+                    <!-- General Settings -->
+                    <div class="data-card rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-cyan-400 mb-6">General Settings</h3>
+                        
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Data Refresh Rate</label>
+                                <div class="flex items-center space-x-4">
+                                    <div class="slider-container flex-1" onclick="updateSlider(event, 'refresh-rate')">
+                                        <div class="slider-track" style="width: 60%"></div>
+                                        <div class="slider-thumb" style="left: calc(60% - 9px)"></div>
+                                    </div>
+                                    <span class="text-sm text-gray-400 w-16" id="refresh-rate-value">2.0s</span>
+                                </div>
+                                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                    <span>0.5s</span>
+                                    <span>5.0s</span>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Map Default View</label>
+                                <select class="form-input w-full px-3 py-2 rounded-lg text-sm">
+                                    <option>North America</option>
+                                    <option>Europe</option>
+                                    <option>Global</option>
+                                    <option>Last Position</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Time Zone</label>
+                                <select class="form-input w-full px-3 py-2 rounded-lg text-sm">
+                                    <option>UTC (Coordinated Universal Time)</option>
+                                    <option>Local Time</option>
+                                    <option>EST/EDT</option>
+                                    <option>PST/PDT</option>
+                                </select>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-300">Auto-save Preferences</label>
+                                    <p class="text-xs text-gray-400">Automatically save your settings changes</p>
+                                </div>
+                                <div class="toggle-switch active" onclick="toggleSwitch(this)"></div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-300">Show Aircraft Trails</label>
+                                    <p class="text-xs text-gray-400">Display flight paths on the map</p>
+                                </div>
+                                <div class="toggle-switch active" onclick="toggleSwitch(this)"></div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-300">Show Aircraft Labels</label>
+                                    <p class="text-xs text-gray-400">Display callsigns on map markers</p>
+                                </div>
+                                <div class="toggle-switch active" onclick="toggleSwitch(this)"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Alert Settings -->
+                    <div class="data-card rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-cyan-400 mb-6">Alert Configuration</h3>
+                        
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Emergency Squawk Codes</label>
+                                <div class="space-y-2">
+                                    <label class="flex items-center space-x-3">
+                                        <input type="checkbox" checked class="rounded text-cyan-400">
+                                        <span class="text-sm">7500 - Hijacking</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3">
+                                        <input type="checkbox" checked class="rounded text-cyan-400">
+                                        <span class="text-sm">7600 - Radio Failure</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3">
+                                        <input type="checkbox" checked class="rounded text-cyan-400">
+                                        <span class="text-sm">7700 - Emergency</span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Low Altitude Threshold</label>
+                                <div class="flex items-center space-x-4">
+                                    <div class="slider-container flex-1" onclick="updateSlider(event, 'altitude-threshold')">
+                                        <div class="slider-track" style="width: 30%"></div>
+                                        <div class="slider-thumb" style="left: calc(30% - 9px)"></div>
+                                    </div>
+                                    <span class="text-sm text-gray-400 w-20" id="altitude-threshold-value">10,000 ft</span>
+                                </div>
+                                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                    <span>1,000 ft</span>
+                                    <span>25,000 ft</span>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Speed Alert Threshold</label>
+                                <div class="flex items-center space-x-4">
+                                    <div class="slider-container flex-1" onclick="updateSlider(event, 'speed-threshold')">
+                                        <div class="slider-track" style="width: 80%"></div>
+                                        <div class="slider-thumb" style="left: calc(80% - 9px)"></div>
+                                    </div>
+                                    <span class="text-sm text-gray-400 w-16" id="speed-threshold-value">600 kts</span>
+                                </div>
+                                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                    <span>200 kts</span>
+                                    <span>700 kts</span>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-300">Sound Notifications</label>
+                                    <p class="text-xs text-gray-400">Play audio alerts for critical events</p>
+                                </div>
+                                <div class="toggle-switch active" onclick="toggleSwitch(this)"></div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-300">Email Notifications</label>
+                                    <p class="text-xs text-gray-400">Send email alerts for emergencies</p>
+                                </div>
+                                <div class="toggle-switch" onclick="toggleSwitch(this)"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Right Column -->
+                <div class="space-y-8">
+                    <!-- Geofence Configuration -->
+                    <div class="data-card rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-cyan-400 mb-6">Geofence Configuration</h3>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Active Geofences</label>
+                                <div class="space-y-2" id="geofence-list">
+                                    <div class="flex items-center justify-between p-3 bg-gray-800 rounded-lg">
+                                        <div>
+                                            <div class="text-sm font-medium text-white">New York Metro Area</div>
+                                            <div class="text-xs text-gray-400">Radius: 50 nm</div>
+                                        </div>
+                                        <div class="flex space-x-2">
+                                            <button class="text-cyan-400 hover:text-cyan-300 text-sm">Edit</button>
+                                            <button class="text-red-400 hover:text-red-300 text-sm">Delete</button>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between p-3 bg-gray-800 rounded-lg">
+                                        <div>
+                                            <div class="text-sm font-medium text-white">Los Angeles Basin</div>
+                                            <div class="text-xs text-gray-400">Radius: 75 nm</div>
+                                        </div>
+                                        <div class="flex space-x-2">
+                                            <button class="text-cyan-400 hover:text-cyan-300 text-sm">Edit</button>
+                                            <button class="text-red-400 hover:text-red-300 text-sm">Delete</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <button onclick="addGeofence()" class="btn-secondary w-full mt-3 px-4 py-2 rounded-lg text-sm">
+                                    + Add New Geofence
+                                </button>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Geofence Map</label>
+                                <div id="geofence-map" class="geofence-map"></div>
+                                <p class="text-xs text-gray-400 mt-2">Click and drag to create a new geofence area</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Data Management -->
+                    <div class="data-card rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-cyan-400 mb-6">Data Management</h3>
+                        
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Data Retention Period</label>
+                                <select class="form-input w-full px-3 py-2 rounded-lg text-sm">
+                                    <option>7 days</option>
+                                    <option selected>30 days</option>
+                                    <option>90 days</option>
+                                    <option>1 year</option>
+                                    <option>Unlimited</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Maximum Aircraft History</label>
+                                <div class="flex items-center space-x-4">
+                                    <div class="slider-container flex-1" onclick="updateSlider(event, 'history-limit')">
+                                        <div class="slider-track" style="width: 40%"></div>
+                                        <div class="slider-thumb" style="left: calc(40% - 9px)"></div>
+                                    </div>
+                                    <span class="text-sm text-gray-400 w-20" id="history-limit-value">1,000</span>
+                                </div>
+                                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                    <span>100</span>
+                                    <span>10,000</span>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-300">Auto-export Data</label>
+                                    <p class="text-xs text-gray-400">Automatically export data daily</p>
+                                </div>
+                                <div class="toggle-switch" onclick="toggleSwitch(this)"></div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Export Format</label>
+                                <div class="space-y-2">
+                                    <label class="flex items-center space-x-3">
+                                        <input type="radio" name="export-format" value="csv" checked class="text-cyan-400">
+                                        <span class="text-sm">CSV (Comma Separated Values)</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3">
+                                        <input type="radio" name="export-format" value="json" class="text-cyan-400">
+                                        <span class="text-sm">JSON (JavaScript Object Notation)</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3">
+                                        <input type="radio" name="export-format" value="xml" class="text-cyan-400">
+                                        <span class="text-sm">XML (Extensible Markup Language)</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- System Information -->
+                    <div class="data-card rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-cyan-400 mb-6">System Information</h3>
+                        
+                        <div class="space-y-4">
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">System Version:</span>
+                                <span class="text-white">v2.1.4</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">API Status:</span>
+                                <div class="flex items-center space-x-2">
+                                    <div class="status-indicator status-online"></div>
+                                    <span class="text-white">Connected</span>
+                                </div>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Database:</span>
+                                <div class="flex items-center space-x-2">
+                                    <div class="status-indicator status-online"></div>
+                                    <span class="text-white">PostgreSQL Active</span>
+                                </div>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">WebSocket:</span>
+                                <div class="flex items-center space-x-2">
+                                    <div class="status-indicator status-online"></div>
+                                    <span class="text-white">Live Updates</span>
+                                </div>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Memory Usage:</span>
+                                <span class="text-white">2.4 GB / 8 GB</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">CPU Usage:</span>
+                                <span class="text-white">23%</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Storage:</span>
+                                <span class="text-white">156 GB / 500 GB</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Uptime:</span>
+                                <span class="text-white">12 days, 4 hours</span>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 pt-4 border-t border-gray-700">
+                            <button onclick="runSystemDiagnostics()" class="btn-secondary w-full px-4 py-2 rounded-lg text-sm">
+                                Run System Diagnostics
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Settings Controller
+        class SettingsController {
+            constructor() {
+                this.geofenceMap = null;
+                this.init();
+            }
+            
+            init() {
+                this.initializeClock();
+                this.initializeGeofenceMap();
+                this.animateElements();
+            }
+            
+            initializeClock() {
+                const updateClock = () => {
+                    const now = new Date();
+                    document.getElementById('current-time').textContent = 
+                        now.toUTCString().split(' ')[4] + ' UTC';
+                };
+                
+                updateClock();
+                setInterval(updateClock, 1000);
+            }
+            
+            initializeGeofenceMap() {
+                this.geofenceMap = L.map('geofence-map', {
+                    center: [40.7128, -74.0060],
+                    zoom: 6,
+                    zoomControl: false,
+                    attributionControl: false
+                });
+                
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    attribution: '© OpenStreetMap contributors © CARTO',
+                    subdomains: 'abcd',
+                    maxZoom: 19
+                }).addTo(this.geofenceMap);
+                
+                // Add existing geofences
+                this.addExistingGeofences();
+                
+                // Enable drawing controls
+                this.enableDrawing();
+            }
+            
+            addExistingGeofences() {
+                // Add New York geofence
+                const nyCircle = L.circle([40.7128, -74.0060], {
+                    color: '#00d4ff',
+                    fillColor: '#00d4ff',
+                    fillOpacity: 0.2,
+                    radius: 50000 // 50 nautical miles in meters
+                }).addTo(this.geofenceMap);
+                
+                // Add Los Angeles geofence
+                const laCircle = L.circle([34.0522, -118.2437], {
+                    color: '#f59e0b',
+                    fillColor: '#f59e0b',
+                    fillOpacity: 0.2,
+                    radius: 75000 // 75 nautical miles in meters
+                }).addTo(this.geofenceMap);
+            }
+            
+            enableDrawing() {
+                let isDrawing = false;
+                let points = [];
+                let tempLine = null;
+                let tempPolygon = null;
+                
+                this.geofenceMap.on('click', (e) => {
+                    if (!isDrawing) {
+                        isDrawing = true;
+                        points = [e.latlng];
+                        this.showNotification('Click to add points, double-click to finish', 'info');
+                    } else {
+                        points.push(e.latlng);
+                        this.updateTemporaryShape(points);
+                    }
+                });
+                
+                this.geofenceMap.on('dblclick', (e) => {
+                    if (isDrawing && points.length >= 3) {
+                        this.finalizeGeofence(points);
+                        isDrawing = false;
+                        points = [];
+                        if (tempLine) {
+                            this.geofenceMap.removeLayer(tempLine);
+                        }
+                        if (tempPolygon) {
+                            this.geofenceMap.removeLayer(tempPolygon);
+                        }
+                        tempLine = null;
+                        tempPolygon = null;
+                    }
+                });
+            }
+            
+            updateTemporaryShape(points) {
+                // Remove existing temporary shapes
+                if (tempLine) {
+                    this.geofenceMap.removeLayer(tempLine);
+                }
+                if (tempPolygon) {
+                    this.geofenceMap.removeLayer(tempPolygon);
+                }
+                
+                // Create temporary line
+                tempLine = L.polyline(points, {
+                    color: '#00d4ff',
+                    weight: 2,
+                    opacity: 0.8,
+                    dashArray: '5, 10'
+                }).addTo(this.geofenceMap);
+                
+                // Create temporary polygon if enough points
+                if (points.length >= 3) {
+                    tempPolygon = L.polygon(points, {
+                        color: '#00d4ff',
+                        fillColor: '#00d4ff',
+                        fillOpacity: 0.2,
+                        weight: 2
+                    }).addTo(this.geofenceMap);
+                }
+            }
+            
+            finalizeGeofence(points) {
+                const polygon = L.polygon(points, {
+                    color: '#10b981',
+                    fillColor: '#10b981',
+                    fillOpacity: 0.3,
+                    weight: 3
+                }).addTo(this.geofenceMap);
+                
+                // Add to geofence list
+                this.addGeofenceToList('Custom Geofence', 'Polygon');
+                
+                this.showNotification('Geofence created successfully', 'success');
+            }
+            
+            addGeofenceToList(name, type) {
+                const geofenceList = document.getElementById('geofence-list');
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between p-3 bg-gray-800 rounded-lg';
+                item.innerHTML = `
+                    <div>
+                        <div class="text-sm font-medium text-white">${name}</div>
+                        <div class="text-xs text-gray-400">Type: ${type}</div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button class="text-cyan-400 hover:text-cyan-300 text-sm">Edit</button>
+                        <button class="text-red-400 hover:text-red-300 text-sm">Delete</button>
+                    </div>
+                `;
+                geofenceList.appendChild(item);
+            }
+            
+            animateElements() {
+                // Animate data cards
+                anime({
+                    targets: '.data-card',
+                    translateY: [20, 0],
+                    opacity: [0, 1],
+                    delay: anime.stagger(100),
+                    duration: 600,
+                    easing: 'easeOutQuad'
+                });
+            }
+            
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.className = `fixed top-20 right-4 p-4 rounded-lg shadow-lg z-50 ${
+                    type === 'success' ? 'bg-green-600' : 
+                    type === 'warning' ? 'bg-yellow-600' : 
+                    type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+                } text-white`;
+                notification.textContent = message;
+                
+                document.body.appendChild(notification);
+                
+                anime({
+                    targets: notification,
+                    translateX: [300, 0],
+                    opacity: [0, 1],
+                    duration: 300,
+                    easing: 'easeOutQuad'
+                });
+                
+                setTimeout(() => {
+                    anime({
+                        targets: notification,
+                        translateX: [0, 300],
+                        opacity: [1, 0],
+                        duration: 300,
+                        easing: 'easeInQuad',
+                        complete: () => {
+                            document.body.removeChild(notification);
+                        }
+                    });
+                }, 3000);
+            }
+        }
+        
+        // Global functions
+        function toggleSwitch(element) {
+            element.classList.toggle('active');
+            
+            // Animate the toggle
+            anime({
+                targets: element,
+                scale: [1, 1.1, 1],
+                duration: 200,
+                easing: 'easeInOutQuad'
+            });
+        }
+        
+        function updateSlider(event, sliderId) {
+            const slider = event.currentTarget;
+            const rect = slider.getBoundingClientRect();
+            const percentage = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+            
+            // Update visual elements
+            const track = slider.querySelector('.slider-track');
+            const thumb = slider.querySelector('.slider-thumb');
+            
+            track.style.width = percentage + '%';
+            thumb.style.left = `calc(${percentage}% - 9px)`;
+            
+            // Update value display
+            const valueElement = document.getElementById(sliderId + '-value');
+            if (valueElement) {
+                let value;
+                switch (sliderId) {
+                    case 'refresh-rate':
+                        value = (0.5 + (percentage / 100) * 4.5).toFixed(1) + 's';
+                        break;
+                    case 'altitude-threshold':
+                        value = Math.floor(1000 + (percentage / 100) * 24000).toLocaleString() + ' ft';
+                        break;
+                    case 'speed-threshold':
+                        value = Math.floor(200 + (percentage / 100) * 500) + ' kts';
+                        break;
+                    case 'history-limit':
+                        value = Math.floor(100 + (percentage / 100) * 9900).toLocaleString();
+                        break;
+                    default:
+                        value = Math.floor(percentage) + '%';
+                }
+                valueElement.textContent = value;
+            }
+        }
+        
+        function addGeofence() {
+            // This would open a modal or enable drawing mode
+            console.log('Adding new geofence...');
+            
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-20 right-4 p-4 rounded-lg shadow-lg z-50 bg-blue-600 text-white';
+            notification.textContent = 'Click on the map to start drawing a geofence';
+            
+            document.body.appendChild(notification);
+            
+            anime({
+                targets: notification,
+                translateX: [300, 0],
+                opacity: [0, 1],
+                duration: 300,
+                easing: 'easeOutQuad'
+            });
+            
+            setTimeout(() => {
+                anime({
+                    targets: notification,
+                    translateX: [0, 300],
+                    opacity: [1, 0],
+                    duration: 300,
+                    easing: 'easeInQuad',
+                    complete: () => {
+                        document.body.removeChild(notification);
+                    }
+                });
+            }, 3000);
+        }
+        
+        function saveSettings() {
+            // In a real implementation, this would save settings to the backend
+            console.log('Saving settings...');
+            
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-20 right-4 p-4 rounded-lg shadow-lg z-50 bg-green-600 text-white';
+            notification.textContent = 'Settings saved successfully!';
+            
+            document.body.appendChild(notification);
+            
+            anime({
+                targets: notification,
+                translateX: [300, 0],
+                opacity: [0, 1],
+                duration: 300,
+                easing: 'easeOutQuad'
+            });
+            
+            setTimeout(() => {
+                anime({
+                    targets: notification,
+                    translateX: [0, 300],
+                    opacity: [1, 0],
+                    duration: 300,
+                    easing: 'easeInQuad',
+                    complete: () => {
+                        document.body.removeChild(notification);
+                    }
+                });
+            }, 3000);
+        }
+        
+        function resetToDefaults() {
+            if (confirm('Are you sure you want to reset all settings to their default values?')) {
+                console.log('Resetting to defaults...');
+                
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-20 right-4 p-4 rounded-lg shadow-lg z-50 bg-yellow-600 text-white';
+                notification.textContent = 'Settings reset to defaults';
+                
+                document.body.appendChild(notification);
+                
+                anime({
+                    targets: notification,
+                    translateX: [300, 0],
+                    opacity: [0, 1],
+                    duration: 300,
+                    easing: 'easeOutQuad'
+                });
+                
+                setTimeout(() => {
+                    anime({
+                        targets: notification,
+                        translateX: [0, 300],
+                        opacity: [1, 0],
+                        duration: 300,
+                        easing: 'easeInQuad',
+                        complete: () => {
+                            document.body.removeChild(notification);
+                        }
+                    });
+                }, 3000);
+            }
+        }
+        
+        function runSystemDiagnostics() {
+            console.log('Running system diagnostics...');
+            
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-20 right-4 p-4 rounded-lg shadow-lg z-50 bg-blue-600 text-white';
+            notification.textContent = 'Running diagnostics...';
+            
+            document.body.appendChild(notification);
+            
+            anime({
+                targets: notification,
+                translateX: [300, 0],
+                opacity: [0, 1],
+                duration: 300,
+                easing: 'easeOutQuad'
+            });
+            
+            // Simulate diagnostic process
+            setTimeout(() => {
+                notification.textContent = 'All systems operational ✓';
+                notification.className = 'fixed top-20 right-4 p-4 rounded-lg shadow-lg z-50 bg-green-600 text-white';
+                
+                setTimeout(() => {
+                    anime({
+                        targets: notification,
+                        translateX: [0, 300],
+                        opacity: [1, 0],
+                        duration: 300,
+                        easing: 'easeInQuad',
+                        complete: () => {
+                            document.body.removeChild(notification);
+                        }
+                    });
+                }, 2000);
+            }, 2000);
+        }
+        
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new SettingsController();
+        });
+    </script>
+</body>
+</html>
